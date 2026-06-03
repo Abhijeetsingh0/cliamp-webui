@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cliamp-webui"
+version = "2.0.0"
+description = "A clean, threaded web front-end for the cliamp player (stdlib only)."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+dependencies = []  # standard library only — no third-party deps
+
+[project.scripts]
+cliamp-webui = "cliamp_webui.cli:main"
+
+[tool.setuptools]
+packages = ["cliamp_webui"]
+
+[tool.setuptools.package-data]
+cliamp_webui = ["static/*.html", "static/css/*.css", "static/js/*.js"]

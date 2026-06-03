@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cliamp</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<h1>◈ CLIAMP</h1>
+
+<!-- Now Playing -->
+<div class="card" id="now">
+  <div><span class="dot" id="dot"></span><span id="state-lbl">stopped</span>&nbsp;&nbsp;<span id="eq-badge" class="eq-badge"></span></div>
+  <div id="track-title">No track</div>
+  <div id="track-artist"></div>
+  <div id="prog-bar"><div id="prog-fill"></div></div>
+  <div id="prog-times"><span id="t-pos">0:00</span><span id="t-dur">0:00</span></div>
+</div>
+
+<!-- Transport -->
+<div class="row">
+  <button data-cmd="prev">⏮</button>
+  <button class="danger" data-cmd="stop">⏹</button>
+  <button id="btn-play" class="play-btn" data-cmd="toggle">▶ Play</button>
+  <button data-cmd="next">⏭</button>
+  <button id="btn-shuf" data-cmd="shuffle">⇄ Shuffle</button>
+  <button id="btn-rep"  data-cmd="repeat">↺ off</button>
+  <button id="btn-mono" data-cmd="mono">◎ Mono</button>
+</div>
+
+<!-- Volume / Speed -->
+<div class="card">
+  <div class="sl">
+    <label>Volume</label>
+    <input type="range" id="vol-sl" min="-30" max="6" step="0.5" value="0">
+    <span id="vol-v">0 dB</span>
+  </div>
+  <div class="sl">
+    <label>Speed</label>
+    <input type="range" id="spd-sl" min="0.25" max="3" step="0.05" value="1">
+    <span id="spd-v">1.00×</span>
+  </div>
+</div>
+
+<!-- Visualizer canvas -->
+<div id="vis-wrap">
+  <canvas id="vis-canvas"></canvas>
+  <div id="vis-label">bars</div>
+  <button id="vis-fs">⛶ Fullscreen</button>
+</div>
+
+<!-- Vis controls -->
+<div id="vc">
+  <label>Vis:</label>
+  <select id="vis-sel"></select>
+  <button class="sm" id="vis-cycle">⟳</button>
+  <label>🎲 Random vis every</label>
+  <select id="rv-int">
+    <option value="0">Off</option>
+    <option value="1">1s</option><option value="2">2s</option><option value="3">3s</option>
+    <option value="4">4s</option><option value="5">5s</option><option value="6">6s</option>
+    <option value="7">7s</option><option value="8">8s</option><option value="9">9s</option>
+    <option value="10">10s</option>
+  </select>
+  <button class="sm" id="vis-now">Now</button>
+</div>
+
+<!-- Tabs -->
+<div class="card" style="padding-bottom:6px">
+  <div class="tabs" id="tabs">
+    <div class="tab on" data-tab="spotify">🎵 Spotify</div>
+    <div class="tab"    data-tab="local">📁 Local</div>
+    <div class="tab"    data-tab="queue">📋 Queue</div>
+    <div class="tab"    data-tab="radio">📻 Radio</div>
+    <div class="tab"    data-tab="remote">☁ Remote</div>
+    <div class="tab"    data-tab="eq">🎚 EQ</div>
+    <div class="tab"    data-tab="device">🔊 Device</div>
+    <div class="tab"    data-tab="theme">🎨 Theme</div>
+  </div>
+
+  <!-- SPOTIFY -->
+  <div class="pane on" id="pane-spotify">
+    <div class="stitle">Spotify Search</div>
+    <div class="irow">
+      <input type="text" id="sp-q" placeholder="Search artist, track, album…">
+      <button id="sp-search">🔍 Search</button>
+    </div>
+    <div class="irow" style="margin-top:4px">
+      <input type="text" id="sp-uri" placeholder="spotify:track:… URI (queue directly)">
+      <button id="sp-queue-uri">+ Queue URI</button>
+    </div>
+    <div id="sp-status" class="hint"></div>
+    <div id="search-results"></div>
+  </div>
+
+  <!-- LOCAL -->
+  <div class="pane" id="pane-local">
+    <div class="stitle">Search Local Files</div>
+    <div class="irow">
+      <input type="text" id="loc-q" placeholder="Search ~/Music…">
+      <button id="loc-search">🔍 Search</button>
+    </div>
+    <div class="stitle" style="margin-top:10px">Load Playlist</div>
+    <div class="irow">
+      <input type="text" id="pl-name" placeholder="Playlist name (TOML)">
+      <button id="pl-load">▶ Load</button>
+    </div>
+    <div class="stitle" style="margin-top:10px">Queue File Path</div>
+    <div class="irow">
+      <input type="text" id="file-path" placeholder="/path/to/track.mp3">
+      <button id="file-queue">+ Queue</button>
+    </div>
+    <div id="loc-results"></div>
+  </div>
+
+  <!-- QUEUE MANAGER -->
+  <div class="pane" id="pane-queue">
+    <div class="stitle">Current Queue <button class="sm" id="q-refresh">↻</button> <button class="sm danger" id="q-clear">Clear All</button></div>
+    <div id="queue-list"><span class="muted">Click ↻ to refresh</span></div>
+  </div>
+
+  <!-- RADIO -->
+  <div class="pane" id="pane-radio">
+    <div class="stitle">Internet Radio — M3U / stream URL</div>
+    <div class="irow">
+      <input type="text" id="radio-url" placeholder="https://…/stream.m3u or direct stream">
+      <button id="radio-play">▶ Play</button>
+    </div>
+    <div class="stitle" style="margin-top:10px">Preset Stations</div>
+    <div class="row" id="radio-presets" style="justify-content:flex-start;margin-top:4px">
+      <button class="sm" data-url="https://ice1.somafm.com/groovesalad-256-mp3">SomaFM Groove</button>
+      <button class="sm" data-url="https://ice1.somafm.com/dronezone-256-mp3">SomaFM Drone</button>
+      <button class="sm" data-url="https://ice1.somafm.com/illstreet-128-mp3">Ill Street Blues</button>
+      <button class="sm" data-url="https://streams.kqed.org/kqedradio">KQED</button>
+      <button class="sm" data-url="https://npr-ice.streamguys1.com/live.mp3">NPR</button>
+      <button class="sm" data-url="https://stream.rcs.revma.com/ypqrvmuh49quv">BBC R1</button>
+    </div>
+  </div>
+
+  <!-- REMOTE -->
+  <div class="pane" id="pane-remote">
+    <div class="stitle">Queue Remote URL (Navidrome / Plex / Jellyfin / YT / SoundCloud…)</div>
+    <div class="irow">
+      <input type="text" id="rem-url" placeholder="https://youtube.com/… or navidrome://…">
+      <button id="rem-queue">+ Queue</button>
+    </div>
+    <div class="stitle" style="margin-top:10px">Search via Provider</div>
+    <div class="irow">
+      <select id="prov-sel" style="width:auto">
+        <option value="yt">YouTube</option><option value="ytmusic">YT Music</option>
+        <option value="soundcloud">SoundCloud</option><option value="navidrome">Navidrome</option>
+        <option value="plex">Plex</option><option value="jellyfin">Jellyfin</option>
+        <option value="emby">Emby</option><option value="netease">NetEase</option>
+      </select>
+      <input type="text" id="prov-q" placeholder="Artist / track…">
+      <button id="prov-queue">Search+Queue</button>
+    </div>
+  </div>
+
+  <!-- EQ -->
+  <div class="pane" id="pane-eq">
+    <div class="stitle">EQ Preset</div>
+    <div class="irow" style="margin-bottom:10px">
+      <select id="eq-pre">
+        <option>Flat</option><option>Rock</option><option>Pop</option><option>Jazz</option>
+        <option>Classical</option><option>Electronic</option><option>Hip-Hop</option>
+        <option>Acoustic</option><option>Vocal</option><option>Bass Boost</option><option>Treble Boost</option>
+      </select>
+      <button id="eq-apply">Apply</button>
+    </div>
+    <div class="stitle">Band Adjustments (dB)</div>
+    <div class="eq-grid" id="eq-grid"></div>
+  </div>
+
+  <!-- DEVICE -->
+  <div class="pane" id="pane-device">
+    <div class="stitle">Audio Output Device</div>
+    <div class="irow">
+      <input type="text" id="dev-name" placeholder="Device name">
+      <button id="dev-switch">Switch</button>
+      <button id="dev-list">List</button>
+    </div>
+    <pre id="dev-out"></pre>
+  </div>
+
+  <!-- THEME -->
+  <div class="pane" id="pane-theme">
+    <div class="stitle">cliamp TUI Theme Name</div>
+    <div class="irow">
+      <input type="text" id="tui-theme" placeholder="e.g. dracula, gruvbox, nord">
+      <button id="tui-apply">Apply</button>
+    </div>
+    <div class="stitle" style="margin-top:10px">Web UI Colour Palette</div>
+    <div id="pal"></div>
+  </div>
+</div>
+
+<!-- Fullscreen overlay -->
+<div id="fs-ov">
+  <canvas id="fs-canvas"></canvas>
+  <button id="fs-exit">✕ Exit</button>
+  <div id="fs-info"></div>
+</div>
+
+<script src="/js/visualizer.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
